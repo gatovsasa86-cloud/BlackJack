@@ -642,7 +642,7 @@ void loop() {
 
   bool btnA   = StickCP2.BtnA.wasPressed();
   bool btnB   = StickCP2.BtnB.wasPressed();
-  bool btnPwr = StickCP2.BtnPWR.wasClicked();
+  bool btnPwr = M5.BtnPWR.wasClicked();
 
   switch (state) {
     case STATE_BETTING:
