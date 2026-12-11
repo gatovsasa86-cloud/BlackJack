@@ -1,0 +1,41 @@
+name: Build M5StickC Plus2 Blackjack
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO & esptool
+        run: pip install platformio "esptool>=5.0"
+
+      - name: Compile firmware
+        run: pio run
+
+      - name: Package binaries
+        run: |
+          mkdir -p release
+          BUILD_DIR=".pio/build/m5stick-c-plus2"
+          cp "$BUILD_DIR/firmware.bin" release/blackjack_m5launcher.bin
+          BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32* -name boot_app0.bin | head -n 1)
+          python -m esptool --chip esp32 merge-bin \
+            -o release/blackjack_merged_0x0.bin \
+            --flash-mode dio --flash-freq 80m --flash-size 8MB \
+            0x1000 "$BUILD_DIR/bootloader.bin" \
+            0x8000 "$BUILD_DIR/partitions.bin" \
+            0xe000 "$BOOT_APP0" \
+            0x10000 "$BUILD_DIR/firmware.bin"
+
+      - name: Upload .bin artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: m5stick-plus2-blackjack
+          path: release/*.bin
